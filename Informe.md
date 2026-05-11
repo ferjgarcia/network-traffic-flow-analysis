@@ -1,0 +1,6 @@
+
+¿Qué evidencia experimental usan para sostener esa conclusión?
+La conclusión se sostiene mediante la observación directa de los vectores de ocupación de buffers (bufferSize) generados en OMNeT++:
+Evidencia Caso 1: Las métricas muestran que el buffer nodeRx.rxBuffer alcanza su capacidad máxima de 200 paquetes, manteniéndose en estado de saturación constante. Simultáneamente, la ocupación en Network.queue permanece en valores mínimos (~1 paquete), descartando problemas en el tránsito.
+Evidencia Caso 2: En este escenario, el gráfico de Network.queue exhibe un crecimiento lineal hasta saturar el límite de 200 paquetes. Por el contrario, el buffer del receptor (nodeRx.rxBuffer) se mantiene prácticamente vacío, ya que recibe los paquetes a una tasa ya limitada por el cuello de botella previo.
+En ambos casos, el gráfico de Delay muestra un crecimiento sostenido durante la fase transitoria de llenado de buffers, estabilizándose una vez que el sistema comienza a descartar paquetes por desbordamiento (overflow).
