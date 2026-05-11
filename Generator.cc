@@ -10,6 +10,7 @@ class Generator : public cSimpleModule {
 private:
     cMessage *sendMsgEvent;
     cStdDev transmissionStats;
+    cOutVector packetGenVector;
 public:
     Generator();
     virtual ~Generator();
@@ -29,8 +30,11 @@ Generator::~Generator() {
     cancelAndDelete(sendMsgEvent);
 }
 
+cOutVector packetGenVector;
+
 void Generator::initialize() {
     transmissionStats.setName("TotalTransmissions");
+    packetGenVector.setName("packetGen");               //para registrar la cantidad de paquetes generados
     // create the send packet
     sendMsgEvent = new cMessage("sendEvent");
     // schedule the first event at random time
@@ -43,9 +47,13 @@ void Generator::finish() {
 void Generator::handleMessage(cMessage *msg) {
 
     // create new packet
-    cMessage *pkt = new cMessage("packet");
+    cPacket *pkt = new cPacket("packet");       // creamos un paquete real
+    pkt->setByteLength(par("packetByteSize"));  // le asignamos el tamanio en bytes
+    pkt->setKind(1);                            //Paquete de datos
     // send to the output
     send(pkt, "out");
+
+    packetGenVector.record(1);
 
     // compute the new departure time
     simtime_t departureTime = simTime() + par("generationInterval");
