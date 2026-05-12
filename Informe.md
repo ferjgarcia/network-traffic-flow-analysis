@@ -1,4 +1,14 @@
 # INFORME ENTREGA PARCIAL
+## Pregunta 1: ¿Qué diferencias observan entre el Caso 1 y el Caso 2?
+Podemos observar que en el grafico del caso 1 tenemos
+![Caso 1 con generationInterval = 0.1](media/Caso1gi=0.1.png)
+Esto pasa por que tenemos que el emisor envía cada 100 ms un paquete, el fenómeno que causa es la saturación del buffer receptor, ya que no puede procesar los paquetes que el emisor (NodeTx con buffer txBuffer) envía
+
+Para el caso 2 tenemos
+![Caso 2 con generationInterval = 0.1](media/Caso2gi=0.1.png)
+Tenemos que el fenomeno es el mismo, pero en en vez de que se sature el buffer del receptor, se satura el buffer de Queue, que seria el router intermedio por dónde se envian los paquetes, ocasionando asi perdidas del mismo.
+El fenómeno es el mismo pero el lugar donde ocurre es distinto 
+
 
 ## Pregunta 2: ¿Cuál es la fuente limitante en cada caso?
 
