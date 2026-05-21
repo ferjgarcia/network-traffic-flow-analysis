@@ -27,38 +27,45 @@ simple Sink
         input in;
 }
 
+simple TransportTx
+{
+    parameters:
+        int bufferSize;
+    gates:
+        input toApp;
+        inout toOut;
+}
+
+simple TransportRx
+{
+    parameters:
+        int bufferSize;
+    gates:
+        output toApp;
+        inout toOut;
+}
+
 module NodeTx
 {
     gates:
-        output out;
+        inout out;
     submodules:
-        gen: Generator {
-            @display("p=70,50");
-        }
-        txBuffer: Queue {
-            @display("p=70,140");
-        }
+        gen: Generator;
+        transport: TransportTx;
     connections:
-        gen.out --> txBuffer.in;
-        txBuffer.out --> out;
+        gen.out --> transport.toApp;
+        transport.toOut <--> out;
 }
-
 module NodeRx
 {
-    parameters:
-        double rxToSinkDatarate @unit(bps) = default(1Mbps);       // Rx -> Sink (Cuanto tarda)
     gates:
-        input in;
+        inout in;
     submodules:
-        rxBuffer: Queue {
-            @display("p=70,50");
-        }
-        sink: Sink {
-            @display("p=70,140");
-        }
+        transport: TransportRx;
+        sink: Sink;
     connections:
-        in --> rxBuffer.in;
-        rxBuffer.out --> {datarate = parent.rxToSinkDatarate;} --> sink.in;
+        in <--> transport.toOut;
+        transport.toApp --> sink.in;
 }
 
 network Network
@@ -69,8 +76,12 @@ network Network
     submodules:
         nodeTx: NodeTx;
         queue: Queue;
+        feedbackQueue: Queue;
         nodeRx: NodeRx;
     connections:
-        nodeTx.out --> { datarate = parent.txToQueueDatarate; delay = parent.linkDelay; } --> queue.in;
-        queue.out --> { datarate = parent.queueToRxDatarate; delay = parent.linkDelay; } --> nodeRx.in;
+        nodeTx.out$o --> { datarate = 1Mbps; delay = 100us; } --> queue.in;
+        queue.out --> { datarate = parent.queueToRxDatarate; delay = 100us; } --> nodeRx.in$i;
+        
+        nodeRx.in$o --> { datarate = 1Mbps; delay = 100us; } --> feedbackQueue.in;
+        feedbackQueue.out --> { datarate = 1Mbps; delay = 100us; } --> nodeTx.out$i;
 }
