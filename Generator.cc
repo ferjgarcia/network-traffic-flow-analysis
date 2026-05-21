@@ -22,7 +22,7 @@ protected:
 Define_Module(Generator);
 
 Generator::Generator() {
-    sendMsgEvent = NULL;
+    sendMsgEvent = NULL;        // Que son estos events y por que son NULL?
 
 }
 
@@ -33,12 +33,12 @@ Generator::~Generator() {
 cOutVector packetGenVector;
 
 void Generator::initialize() {
-    transmissionStats.setName("TotalTransmissions");
+    transmissionStats.setName("TotalTransmissions");    // Para registrar las estadísticas de transimisión
     packetGenVector.setName("packetGen");               //para registrar la cantidad de paquetes generados
     // create the send packet
-    sendMsgEvent = new cMessage("sendEvent");
+    sendMsgEvent = new cMessage("sendEvent");           // Crear el evento
     // schedule the first event at random time
-    scheduleAt(par("generationInterval"), sendMsgEvent);
+    scheduleAt(par("generationInterval"), sendMsgEvent);// Cuando ocurre el evento
 }
 
 void Generator::finish() {
@@ -51,7 +51,7 @@ void Generator::handleMessage(cMessage *msg) {
     pkt->setByteLength(par("packetByteSize"));  // le asignamos el tamanio en bytes
     pkt->setKind(1);                            //Paquete de datos
     // send to the output
-    send(pkt, "out");
+    send(pkt, "out");       // Lo enviamos por el Out, es decir: Generator -> TxBuffer
 
     packetGenVector.record(1);
 

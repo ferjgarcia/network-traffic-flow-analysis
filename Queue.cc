@@ -27,7 +27,7 @@ protected:
 Define_Module(Queue);
 
 Queue::Queue() {
-    endServiceEvent = NULL;
+    endServiceEvent = NULL;     // Que son estos events y por que son NULL?
 }
 
 Queue::~Queue() {
@@ -35,18 +35,18 @@ Queue::~Queue() {
 }
 
 void Queue::initialize() {
-    buffer.setName("buffer");
-    endServiceEvent = new cMessage("endService");
+    buffer.setName("buffer");       // Nombre del buffer
+    endServiceEvent = new cMessage("endService");   // Creamos un evento
 
-    bufferSize = par("bufferSize");
-    droppedPackets = 0;
+    bufferSize = par("bufferSize"); // Tamaño del buffer
+    droppedPackets = 0; // Contador de paquetes que perdimos
 
-    bufferSizeVector.setName("bufferSize");
-    packetDropVector.setName("packetDrop");
+    bufferSizeVector.setName("bufferSize"); // Inicializar los valores
+    packetDropVector.setName("packetDrop"); // Inicializar los valores
 }
 
 void Queue::finish() {
-    recordScalar("Dropped packets", droppedPackets);
+    recordScalar("Dropped packets", droppedPackets);    // Cuantos paquetes se perdieron
 }
 
 void Queue::handleMessage(cMessage *msg) {
@@ -56,17 +56,17 @@ void Queue::handleMessage(cMessage *msg) {
         // if packet in buffer, send next one
         if (!buffer.isEmpty()) {
             // dequeue packet
-            cMessage *msg2 = (cMessage *) buffer.pop();
-            cPacket *pkt = check_and_cast<cPacket *>(msg2);
+            cMessage *msg2 = (cMessage *) buffer.pop();     // Elimino el paquete más antiguo
+            cPacket *pkt = check_and_cast<cPacket *>(msg2); // ??????????????????????????????
             
-            cChannel *channel = gate("out")->findTransmissionChannel();
-            simtime_t serviceTime = (channel != nullptr) ? channel->calculateDuration(pkt) : SIMTIME_ZERO;
+            cChannel *channel = gate("out")->findTransmissionChannel();     // Algo con out
+            simtime_t serviceTime = (channel != nullptr) ? channel->calculateDuration(pkt) : SIMTIME_ZERO;  // Si se cumple el () entonces se ejecuta el channel->, sino se ejecuta el SIMTIME_ZERO
             // send packet
             send(pkt, "out");
             bufferSizeVector.record(buffer.getLength());
             // start new service
             //serviceTime = par("serviceTime");
-            scheduleAt(simTime() + serviceTime, endServiceEvent);
+            scheduleAt(simTime() + serviceTime, endServiceEvent);   // Cuando empezar de nuevo
         }
         return;
     }
@@ -81,7 +81,7 @@ void Queue::handleMessage(cMessage *msg) {
     buffer.insert(msg);
     bufferSizeVector.record(buffer.getLength());
 
-    if (!endServiceEvent->isScheduled()) {
+    if (!endServiceEvent->isScheduled()) {  // Si no está arreglado cuando pase el evento
         scheduleAt(simTime(), endServiceEvent);
     }
 }

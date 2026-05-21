@@ -1,7 +1,7 @@
 simple Generator
 {
     parameters:
-        volatile double generationInterval @mutable; // sec
+        volatile double generationInterval @mutable; // segundos
         int packetByteSize;                          // bytes
         @display("i=block/source");
     gates:
@@ -11,8 +11,8 @@ simple Generator
 simple Queue
 {
     parameters:
-        volatile double serviceTime; // sec
-        int bufferSize;
+        volatile double serviceTime; // segundos
+        int bufferSize; // Cantidad de paquetes que puede tener
         @display("i=block/queue;q=buffer");
     gates:
         input in;
@@ -46,7 +46,7 @@ module NodeTx
 module NodeRx
 {
     parameters:
-        double rxToSinkDatarate @unit(bps) = default(1Mbps);
+        double rxToSinkDatarate @unit(bps) = default(1Mbps);       // Rx -> Sink (Cuanto tarda)
     gates:
         input in;
     submodules:
@@ -63,8 +63,8 @@ module NodeRx
 
 network Network
 {
-    double txToQueueDatarate @unit(bps) = default(1Mbps);
-    double queueToRxDatarate @unit(bps) = default(1Mbps);
+    double txToQueueDatarate @unit(bps) = default(1Mbps);       // Tx -> Queue  (Cuanto tarda)
+    double queueToRxDatarate @unit(bps) = default(1Mbps);       // Queue -> Rx  (Cuanto tarda)
     double linkDelay @unit(s) = default(100us);
     submodules:
         nodeTx: NodeTx;
