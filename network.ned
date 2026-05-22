@@ -27,6 +27,18 @@ simple Sink
         input in;
 }
 
+simple TransportRx
+{
+    submodules:
+        rxBuffer: Queue {   // Buffer
+            @display("p=70,50");
+        }
+    gates:
+        output toApp;
+        inout toOut;
+}
+
+
 module NodeTx
 {
     gates:
@@ -48,17 +60,15 @@ module NodeRx
     parameters:
         double rxToSinkDatarate @unit(bps) = default(1Mbps);       // Rx -> Sink (Cuanto tarda)
     gates:
-        input in;
+        inout in;
     submodules:
-        rxBuffer: Queue {
-            @display("p=70,50");
-        }
+        transport: TransportRx;
         sink: Sink {
             @display("p=70,140");
         }
     connections:
-        in --> rxBuffer.in;
-        rxBuffer.out --> {datarate = parent.rxToSinkDatarate;} --> sink.in;
+        in <--> transport.toOut;
+        transport.toApp --> { datarate = parent.rxToSinkDatarate; } --> sink.in;
 }
 
 network Network
@@ -68,9 +78,11 @@ network Network
     double linkDelay @unit(s) = default(100us);
     submodules:
         nodeTx: NodeTx;
+        feedbackQueue: Queue;
         queue: Queue;
         nodeRx: NodeRx;
     connections:
         nodeTx.out --> { datarate = parent.txToQueueDatarate; delay = parent.linkDelay; } --> queue.in;
-        queue.out --> { datarate = parent.queueToRxDatarate; delay = parent.linkDelay; } --> nodeRx.in;
+        nodeRx.in$o --> { datarate = 1Mbps; delay = 100us; } --> feedbackQueue.in;
+        feedbackQueue.out --> { datarate = 1Mbps; delay = 100us; } --> nodeTx.out$i;
 }
