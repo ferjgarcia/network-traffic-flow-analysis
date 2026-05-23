@@ -3,7 +3,7 @@
 
 #include <omnetpp.h>
 #include <string.h>
-
+#include <vector>
 #include "paquet_defs.h"
 
 using namespace omnetpp;
@@ -16,7 +16,8 @@ private:
   int bufferSize;
   cQueue rxBuffer;
 
-  int pcktCounter = 0; //para acks acumulativos
+  int pcktCounter //para acks acumulativos
+  std::vector<bool> congestionHistory; // historial de ecn (true/false)
 
 public:
   TransportRx();
@@ -46,6 +47,8 @@ void TransportRx::initialize() { // corre al arrancar la simulacion
   feedbackQueue.setName("feedbackQueue");
   bufferSize = par("bufferSize");
   rxBuffer.setName("RxBuffer");
+
+  int pcktCounter = 0; 
 }
 
 void TransportRx::finish() {}
@@ -124,16 +127,39 @@ void TransportRx::handleMessage(
   // ACK DE RESPUESTA
   pcktCounter++; //cuento el paquete q se acaba de insertar al buffer
 
+  //ACKS ACUMULATIVOS//liberal el canal 
   if (pcktCounter >= 2 ) { //mas parecido a tcp real: encola un ack cuando el contador llega a 2
                           // baja el inflight de pkts, entonces sube el gooodput y baja el delay
-    int freeBufferSlots =
-        bufferSize - rxBuffer.getLength(); // espacio vacio del buffer
-  
+    
+    //ventana de congestion: hago q el transmisor reciba que hay congestion solo 
+    // si viene sufriendo la red sostenidamente-> mas estable
+    congestionHistory.push_back(congestionMarked); //agrega un elemento al final del vector(t/f)
+    if (congestionHistory.size() > 10) {
+        congestionHistory.erase(congestionHistory.begin()); //elimina el booleano mas viejo
+    }
+    int ecnCount = 0;
+    for (bool status : congestionHistory) {
+        if (status) ecnCount++; //cuenta cuantos pkt vienen congestionados
+    }
+    bool filteredCongestion = (ecnCount >= 4); // filtro: 40% EDITABLE!!! :)--------------------
+    
+    // int freeBufferSlots =
+    //     bufferSize - rxBuffer.getLength(); // espacio vacio del buffer
+
+    //ventana de recepcion - voy a anticipar si se esta llenando el receptor exponencialmente, 
+    //miento para decir q la rwnd es mas chica de la real entonces empieza a frenar de a poco
+    //antes q el buffer colapse totalmente
+    int realFreeBufferSlots = bufferSize - rxBuffer.getLength();
+    int rwndLie = realFreeBufferSlots;
+    if (rxBuffer.getLength() > (bufferSize * 0.7)) { //filtro: 70% de la cap total del buffer
+      rwndLie = realFreeBufferSlots * 0.5;  //le digo q solo me queda la mitad de la cap real
+    }
+
     cPacket *ack = new cPacket("ack"); // Creo un ACK
     ack->setByteLength(20);
     ack->setKind(ACK);
-    ack->addPar("rwnd") = freeBufferSlots; // Asigno los valores a rwnd y ecn
-    ack->addPar("ecn") = congestionMarked;
+    ack->addPar("rwnd") = rwndLie; // Asigno los valores a rwnd y ecn
+    ack->addPar("ecn") = filteredCongestion;
   
     feedbackQueue.insert(ack); // Inserta el ack en una cola interna antes de
                                // enviarlo a la feeabkcQueue
