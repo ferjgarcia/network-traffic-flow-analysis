@@ -57,8 +57,21 @@ void Queue::handleMessage(cMessage *msg) {
         if (!buffer.isEmpty()) {
             // dequeue packet
             cMessage *msg2 = (cMessage *) buffer.pop();     // Elimino el paquete más antiguo
-            cPacket *pkt = check_and_cast<cPacket *>(msg2); // ??????????????????????????????
+            cPacket *pkt = check_and_cast<cPacket *>(msg2); //  para calcular cuanto tiempo tarda el pkt en la cola - transforma el pakt en un paquete real
             
+            // DETECCION DE CONGESTION (ECN)
+            // cola intermedia a mas del 80% de su capacidad --cambiable
+            if (buffer.getLength() > 80) {
+                if (!pkt->hasPar("ecn")) {
+                    pkt->addPar("ecn") = true; 
+                } else {
+                    pkt->par("ecn") = true;
+                }
+            } else {
+                if (!pkt->hasPar("ecn")) pkt->addPar("ecn") = false;
+            }
+            //
+
             cChannel *channel = gate("out")->findTransmissionChannel();     // Algo con out
             simtime_t serviceTime = (channel != nullptr) ? channel->calculateDuration(pkt) : SIMTIME_ZERO;  // Si se cumple el () entonces se ejecuta el channel->, sino se ejecuta el SIMTIME_ZERO
             // send packet
