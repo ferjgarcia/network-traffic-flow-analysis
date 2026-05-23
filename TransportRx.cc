@@ -16,6 +16,8 @@ private:
   int bufferSize;
   cQueue rxBuffer;
 
+  int pcktCounter = 0; //para acks acumulativos
+
 public:
   TransportRx();
   virtual ~TransportRx();
@@ -94,9 +96,9 @@ void TransportRx::handleMessage(
     return;
   }
 
+
   // Si no es para la feedback ni para terminar se ejecuta loo siguiente
   // ie: la llegada de un paquete real desde la reded al nodo Rx
-
   cPacket *pkt = check_and_cast<cPacket *>(msg); // Creo el paquete
 
   // DETECCION DE CONGESTION
@@ -120,25 +122,33 @@ void TransportRx::handleMessage(
   rxBuffer.insert(pkt); // inserta el pkt en el buffer si tiene espacio
 
   // ACK DE RESPUESTA
-  int freeBufferSlots =
-      bufferSize - rxBuffer.getLength(); // espacio vacio del buffer
+  pcktCounter++; //cuento el paquete q se acaba de insertar al buffer
 
-  cPacket *ack = new cPacket("ack"); // Creo un ACK
-  ack->setByteLength(20);
-  ack->setKind(ACK);
-  ack->addPar("rwnd") = freeBufferSlots; // Asigno los valores a rwnd y ecn
-  ack->addPar("ecn") = congestionMarked;
+  if (pcktCounter >= 2 ) { //mas parecido a tcp real: encola un ack cuando el contador llega a 2
+                          // baja el inflight de pkts, entonces sube el gooodput y baja el delay
+    int freeBufferSlots =
+        bufferSize - rxBuffer.getLength(); // espacio vacio del buffer
+  
+    cPacket *ack = new cPacket("ack"); // Creo un ACK
+    ack->setByteLength(20);
+    ack->setKind(ACK);
+    ack->addPar("rwnd") = freeBufferSlots; // Asigno los valores a rwnd y ecn
+    ack->addPar("ecn") = congestionMarked;
+  
+    feedbackQueue.insert(ack); // Inserta el ack en una cola interna antes de
+                               // enviarlo a la feeabkcQueue
 
-  feedbackQueue.insert(ack); // Inserta el ack en una cola interna antes de
-                             // enviarlo a la feeabkcQueue
-  if (!sendFeedbackEvent->isScheduled()) {
-    simtime_t when = simTime();
-    cChannel *channel = gate("toOut$o")->findTransmissionChannel();
-    if (channel && channel->isBusy()) {
-      when = channel->getTransmissionFinishTime();
+    pcktCounter = 0;
+
+    if (!sendFeedbackEvent->isScheduled()) {
+      simtime_t when = simTime();
+      cChannel *channel = gate("toOut$o")->findTransmissionChannel();
+      if (channel && channel->isBusy()) {
+        when = channel->getTransmissionFinishTime();
+      }
+      scheduleAt(when, sendFeedbackEvent); // agenda el envio para el milisg
+                                           // exacto q se desocupe el canal
     }
-    scheduleAt(when, sendFeedbackEvent); // agenda el envio para el milisg
-                                         // exacto q se desocupe el canal
   }
 
   // Cuando EndServiceEvent -> rxBuffer.pop() -> send(toAPp) -> Calcular
