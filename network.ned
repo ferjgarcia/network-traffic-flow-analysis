@@ -58,10 +58,12 @@ module NodeTx
 }
 module NodeRx
 {
+    parameters:
+        double rxToSinkDatarate @unit(bps) = default(1Mbps);
     gates:
         inout in;
     submodules:
-        transport: TransportRx; // Módulo con el buffer
+        transport: TransportRx;
         sink: Sink {
             @display("p=70,140");
         }

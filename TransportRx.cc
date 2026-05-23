@@ -16,7 +16,7 @@ private:
   int bufferSize;
   cQueue rxBuffer;
 
-  int pcktCounter //para acks acumulativos
+  int pcktCounter; //para acks acumulativos
   std::vector<bool> congestionHistory; // historial de ecn (true/false)
 
 public:
@@ -48,7 +48,7 @@ void TransportRx::initialize() { // corre al arrancar la simulacion
   bufferSize = par("bufferSize");
   rxBuffer.setName("RxBuffer");
 
-  int pcktCounter = 0; 
+  pcktCounter = 0; 
 }
 
 void TransportRx::finish() {}

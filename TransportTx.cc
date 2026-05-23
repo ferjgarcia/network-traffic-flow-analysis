@@ -48,8 +48,8 @@ void TransportTx::initialize() { // corre al arrancar la simulacion
   bufferSize = par("bufferSize");
   txBuffer.setName("TxBuffer");
 
-  cwnd = 1.0;   // (Slow Start)
-  rwnd = 200;   // valor inicial seguro (capacidad tipica del buffer Rx)
+  cwnd = 1.0;   // (Slow Start) tipo tahoe o reno ----editable!!!!
+  rwnd = 100;   // capacidad del buffer rx
   inFlight = 0; // no hay nada en la red
 
   cwndVector.setName("cwnd");
@@ -83,7 +83,8 @@ void TransportTx::handleMessage(cMessage *msg) {
 
     // pkt llega a destino: baja el inflight
     if (inFlight > 0) {
-      inFlight-=2; //en Rx venian de a 2 los pkt
+      inFlight-=2; //en Rx venian de a 2 los pkt ---si cambiamos lo debemos cambiar a este tmb
+      if (inFlight < 0) inFlight = 0;
       inFlightVector.record(inFlight);
     }
 
