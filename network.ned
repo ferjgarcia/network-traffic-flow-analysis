@@ -61,11 +61,13 @@ module NodeRx
     gates:
         inout in;
     submodules:
-        transport: TransportRx;
-        sink: Sink;
+        transport: TransportRx; // Módulo con el buffer
+        sink: Sink {
+            @display("p=70,140");
+        }
     connections:
         in <--> transport.toOut;
-        transport.toApp --> sink.in;
+        transport.toApp --> { datarate = parent.rxToSinkDatarate; } --> sink.in;
 }
 
 network Network
@@ -73,15 +75,18 @@ network Network
     double txToQueueDatarate @unit(bps) = default(1Mbps);       // Tx -> Queue  (Cuanto tarda)
     double queueToRxDatarate @unit(bps) = default(1Mbps);       // Queue -> Rx  (Cuanto tarda)
     double linkDelay @unit(s) = default(100us);
+    double rxToFeedbackQueueDatarate @unit(bps) = default(1Mbps);       // Tx -> Queue  (Cuanto tarda)
+    double feedbackDatarate @unit(bps) = default(1Mbps);       // Queue -> Rx  (Cuanto tarda)
+
     submodules:
         nodeTx: NodeTx;
-        queue: Queue;
         feedbackQueue: Queue;
+        queue: Queue;
         nodeRx: NodeRx;
     connections:
-        nodeTx.out$o --> { datarate = 1Mbps; delay = 100us; } --> queue.in;
-        queue.out --> { datarate = parent.queueToRxDatarate; delay = 100us; } --> nodeRx.in$i;
-        
-        nodeRx.in$o --> { datarate = 1Mbps; delay = 100us; } --> feedbackQueue.in;
-        feedbackQueue.out --> { datarate = 1Mbps; delay = 100us; } --> nodeTx.out$i;
+        nodeTx.out$o --> { datarate = parent.txToQueueDatarate; delay = parent.linkDelay; } --> queue.in;
+        queue.out --> { datarate = parent.queueToRxDatarate; delay = parent.linkDelay; } --> nodeRx.in$i;
+
+        nodeRx.in$o --> { datarate = parent.rxToFeedbackQueueDatarate; delay = parent.linkDelay; } --> feedbackQueue.in;
+        feedbackQueue.out --> { datarate = parent.feedbackDatarate; delay = parent.linkDelay; } --> nodeTx.out$i;
 }

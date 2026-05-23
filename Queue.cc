@@ -27,7 +27,7 @@ protected:
 Define_Module(Queue);
 
 Queue::Queue() {
-    endServiceEvent = NULL;     // Que son estos events y por que son NULL?
+    endServiceEvent = NULL;     // Inicializamos en Null ya que es un puntero
 }
 
 Queue::~Queue() {

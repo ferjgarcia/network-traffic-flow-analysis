@@ -4,6 +4,8 @@
 #include <string.h>
 #include <omnetpp.h>
 
+#include "paquet_defs.h"
+
 using namespace omnetpp;
 
 class Generator : public cSimpleModule {
@@ -49,7 +51,7 @@ void Generator::handleMessage(cMessage *msg) {
     // create new packet
     cPacket *pkt = new cPacket("packet");       // creamos un paquete real
     pkt->setByteLength(par("packetByteSize"));  // le asignamos el tamanio en bytes
-    pkt->setKind(1);                            //Paquete de datos
+    pkt->setKind(DATA);                            //Paquete de datos
     // send to the output
     send(pkt, "out");       // Lo enviamos por el Out, es decir: Generator -> TxBuffer
 
