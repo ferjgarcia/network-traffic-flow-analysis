@@ -19,6 +19,7 @@ private:
   cOutVector cwndVector;
   cOutVector inFlightVector;
   cOutVector txBufferSizeVector;
+  cOutVector effectiveWindowVector;
 
 public:
   TransportTx();
@@ -48,7 +49,9 @@ void TransportTx::initialize() { // corre al arrancar la simulacion
   bufferSize = par("bufferSize");
   txBuffer.setName("TxBuffer");
 
-  cwnd = 1.0;   // (Slow Start) tipo tahoe o reno ----editable!!!!
+  effectiveWindowVector.setName("effectiveWindow");
+
+  cwnd = 2.0;   // (Slow Start) tipo tahoe o reno ----editable!!!!
   rwnd = 100;   // capacidad del buffer rx
   inFlight = 0; // no hay nada en la red
 
@@ -111,6 +114,8 @@ void TransportTx::handleMessage(cMessage *msg) {
   // temporizador de envio ---
   if (msg == sendDataEvent) {
     // "Mientras haya datos para mandar Y la cantidad en vuelo sea menor a la ventana efectiva"
+    double effectiveWindow = std::min((double)rwnd, cwnd);
+    effectiveWindowVector.record(effectiveWindow);
     while (!txBuffer.isEmpty() && (inFlight < std::min((double)rwnd, cwnd))) {
 
       cChannel *channel = gate("toOut$o")->findTransmissionChannel();
