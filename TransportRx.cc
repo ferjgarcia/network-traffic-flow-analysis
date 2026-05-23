@@ -25,21 +25,21 @@ protected:
 };
 Define_Module(TransportRx);
 
-TransportRx::TransportRx() {
+TransportRx::TransportRx() { //constructor
     sendFeedbackEvent = NULL;        // Se los inicializa en null porque son punteros
     endServiceEvent = NULL;
 }
 
-TransportRx::~TransportRx() {
-    cancelAndDelete(sendFeedbackEvent); // Elimina los punteros
+TransportRx::~TransportRx() { //destructor
+    cancelAndDelete(sendFeedbackEvent); 
     cancelAndDelete(endServiceEvent);
 }
 
-void TransportRx::initialize() {
-  sendFeedbackEvent = new cMessage("sendfeedbackEvent");  // Creamos los eventos
+void TransportRx::initialize() {//corre al arrancar la simulacion
+  sendFeedbackEvent = new cMessage("sendfeedbackEvent"); 
   endServiceEvent = new cMessage("endService");
   
-  feedbackQueue.setName("feedbackQueue"); // Inicializamos los parámetros
+  feedbackQueue.setName("feedbackQueue");
   bufferSize = par("bufferSize");
   rxBuffer.setName("RxBuffer");
 }
@@ -47,51 +47,60 @@ void TransportRx::initialize() {
 void TransportRx::finish() {
 }
 
-void TransportRx::handleMessage(cMessage *msg) {
-  if (msg == sendFeedbackEvent){  // Si es para la feedbackqueue
+void TransportRx::handleMessage(cMessage *msg) { //cada vez q pasa algo, omnet llama a esta f
+  if (msg == sendFeedbackEvent){  // Si es para la feedbackqueue: para mandar acks 
     if (!feedbackQueue.isEmpty()) {
-        cPacket *ack = check_and_cast<cPacket *>(feedbackQueue.pop());
+        cPacket *ack = check_and_cast<cPacket *>(feedbackQueue.pop());//si el msj q llego es de feedback, y la cola interna tieneacks, pop
     
+        //calcula el tiempo de transmision
         cChannel *channel = gate("toOut$o")->findTransmissionChannel();     
         simtime_t serviceTime = (channel != nullptr) ? channel->calculateDuration(ack) : SIMTIME_ZERO;  // Si se cumple el () entonces se ejecuta el channel->, sino se ejecuta el SIMTIME_ZERO
-        // send packet
+        // send packet: envia el ack a la red
         send(ack, "toOut$o");
-        // start new service
+        // start new service: se programa para cuando el canal se libere: durante este tiempo el canal esta ocupado
         scheduleAt(simTime() + serviceTime, sendFeedbackEvent);   // Cuando empezar de nuevo
     }
     return;
   }
 
-  else if (msg == endServiceEvent){   // Si es para cuando termine el evento
+  else if (msg == endServiceEvent){   // Si es para cuando termine el evento: para mandar pkt de datos
     if (!rxBuffer.isEmpty()) {
-        cPacket *pkt1 = check_and_cast<cPacket *>(rxBuffer.pop());
+        cPacket *pkt1 = check_and_cast<cPacket *>(rxBuffer.pop()); //saca un pkt de datos
     
+        //calcula el tiempo de transmision
         cChannel *channel = gate("toApp")->findTransmissionChannel();     
         simtime_t serviceTime = (channel != nullptr) ? channel->calculateDuration(pkt1) : SIMTIME_ZERO;
         // send packet
         send(pkt1, "toApp");
-        // start new service
+        // start new service: se vuelve a programar para cuando el canal se libere
         scheduleAt(simTime() + serviceTime, endServiceEvent);   // Cuando empezar de nuevo
     }
     return;
   }
 
   // Si no es para la feedback ni para terminar se ejecuta loo siguiente
+  //ie: la llegada de un paquete real desde la reded al nodo Rx
 
   cPacket *pkt = check_and_cast<cPacket *>(msg);  // Creo el paquete
-  bool congestionMarked = pkt->hasPar("ecn") && pkt->par("ecn").boolValue();  // ecn es señal explícita de congesstión
 
-  if (rxBuffer.getLength() >= bufferSize){  // Si superamos la capacidad del buffer
-    delete pkt;
+  //DETECCION DE CONGESTION
+  bool congestionMarked = pkt->hasPar("ecn") && pkt->par("ecn").boolValue();  // ecn es señal explícita de congesstión// ie ecn TRUE SI LA COLA DE LA RED ESTA SATURADA
+
+  //CONTROL DE FLUJO
+  if (rxBuffer.getLength() >= bufferSize){ 
+    delete pkt; //si no hay espacio en el buffer de llegada, dropea el paquete (overllow)
     return;
   }
 
-  if (!endServiceEvent->isScheduled()) {    // Si no está programado para un momento
+  if (!endServiceEvent->isScheduled()) {    //si el servidor estaba durmiendo
     scheduleAt(simTime(), endServiceEvent);
   }
-  rxBuffer.insert(pkt);
 
-  int freeBufferSlots =  bufferSize - rxBuffer.getLength(); // Cuanto espacio vacio tengo en el buffer
+  rxBuffer.insert(pkt); //inserta el pkt en el buffer si tiene espacio
+
+
+  //ACK DE RESPUESTA
+  int freeBufferSlots =  bufferSize - rxBuffer.getLength(); //espacio vacio del buffer
   
   cPacket *ack = new cPacket("ack");  // Creo un ACK
   ack->setByteLength(20);
@@ -108,8 +117,6 @@ void TransportRx::handleMessage(cMessage *msg) {
     }
     scheduleAt(when, sendFeedbackEvent);
   }
-
-
 
   // Cuando EndServiceEvent -> rxBuffer.pop() -> send(toAPp) -> Calcular ServiceTIme con toApp
   
