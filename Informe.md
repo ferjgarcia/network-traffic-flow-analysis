@@ -107,13 +107,13 @@ En ambos casos, el gráfico de Delay muestra un crecimiento sostenido durante la
 # Análisis del Control de Flujo y Congestión en Capas de Transporte mediante Simulación de Eventos Discretos
 
 
-Este trabajo analiza el diseño, implementación y evaluación de un protocolo de transporte extremo a extremo inspirado en mecanismos de ventana (*window-based*) para mitigar los problemas de control de flujo y congestión en redes saturadas. Utilizando el simulador de eventos discretos OMNeT++, se evalúa el comportamiento del sistema bajo escenarios con cuellos de botella localizados en el receptor (Caso 1) y en el núcleo de la red (Caso 2). La solución propuesta regula el envío de tráfico mediante dos mecanismos simultáneos: por un lado, utiliza la ventana del receptor ($rwnd$) para no saturar al nodo de destino; por el otro, gestiona una ventana de congestión ($cwnd$) para proteger los enlaces de la red. Esta última se ajusta dinámicamente mediante la estrategia AIMD (incremento aditivo y decremento multiplicativo), la cual reduce la tasa de envío a la mitad al recibir alertas explícitas de congestión (ECN) desde los enrutadores intermedios. Los resultados experimentales demuestran una reducción drástica de las pérdidas por desbordamiento de buffer (*buffer overflow*), discutiendo el compromiso (*trade-off*) entre la utilización del canal, las oscilaciones y el retraso extremo a extremo inducido.
+Este trabajo analiza el diseño, implementación y evaluación de un protocolo de transporte extremo a extremo inspirado en mecanismos de ventana (*window-based*) para mitigar los problemas de control de flujo y congestión en redes saturadas. Utilizando el simulador de eventos discretos OMNeT++, se evalúa el comportamiento del sistema bajo escenarios con cuellos de botella localizados en el receptor (Caso 1) y en el núcleo de la red (Caso 2). La solución propuesta regula el envío de tráfico mediante dos mecanismos simultáneos: por un lado, utiliza la ventana del receptor (rwnd) para no saturar al nodo de destino; por el otro, gestiona una ventana de congestión (cwnd) para proteger los enlaces de la red. Esta última se ajusta dinámicamente mediante la estrategia AIMD (incremento aditivo y decremento multiplicativo), la cual reduce la tasa de envío a la mitad al recibir alertas explícitas de congestión (ECN) desde los enrutadores intermedios. Los resultados experimentales demuestran una reducción drástica de las pérdidas por desbordamiento de buffer (*buffer overflow*), discutiendo el compromiso (*trade-off*) entre la utilización del canal, las oscilaciones y el retraso extremo a extremo inducido.
 
 ---
 
 En el diseño de arquitecturas de red, la capa de transporte debe garantizar dos propiedades fundamentales para preservar la estabilidad del sistema: el **control de flujo**, que previene la saturación del buffer del receptor por parte de un emisor veloz, y el **control de congestión**, que evita el colapso de los recursos internos de la red compartido por múltiples flujos aggregated. Trabajos clásicos en el área, como los esquemas de Van Jacobson (1988) para TCP Tahoe/Reno, demostraron la viabilidad de inferir el estado de la red a partir de pérdidas de paquetes. Alternativamente, Ramakrishnan y Floyd (1999) introdujeron la Notificación Explícita de Congestión (ECN), permitiendo a los enrutadores alertar de manera temprana antes de que ocurra un descarte.
 
-En la entrega previa de este estudio, se caracterizó un sistema de transmisión sin control donde el intervalo de generación exponencial ($gi = 0.1\text{ s}$) inducía una tasa superior a la capacidad de procesamiento de los cuellos de botella. El análisis demostró que el **Caso 1** (enlace restrictivo en la recepción a $0.5\text{ Mbps}$) deviene en un problema puro de control de flujo, saturando el buffer receptor a su máxima capacidad ($200$ paquetes). Por otro lado, el **Caso 2** (enlace intermedio a $0.5\text{ Mbps}$) satura la cola intermedia de la red ($Queue$), configurando un escenario de congestión generalizada con pérdidas recurrentes. Es asi que en este informe implementamod y analizamos en equipo un protocolo basado en ventanas con el objetivo de optimizar la entrega de paquetes de manera reactiva.
+En la entrega previa de este estudio, se caracterizó un sistema de transmisión sin control donde el intervalo de generación exponencial (gi = 0.1 s) inducía una tasa superior a la capacidad de procesamiento de los cuellos de botella. El análisis demostró que el **Caso 1** (enlace restrictivo en la recepción a 0.5 Mbps) deviene en un problema puro de control de flujo, saturando el buffer receptor a su máxima capacidad (200 paquetes). Por otro lado, el **Caso 2** (enlace intermedio a 0.5 Mbps) satura la cola intermedia de la red (Queue), configurando un escenario de congestión generalizada con pérdidas recurrentes. Es asi que en este informe implementamod y analizamos en equipo un protocolo basado en ventanas con el objetivo de optimizar la entrega de paquetes de manera reactiva.
 
 ---
 
@@ -123,17 +123,16 @@ La regulación de la inyección de tráfico se modela mediante tres variables de
 
 ### Implementación de Variables de Ventana
 
-* **$rwnd$ (Receiver Window):** Entero que mapea dinámicamente la capacidad disponible en el buffer del receptor (`nodeRx.transport`). En cada acuse de recibo ($ACK$) recibido, el receptor actualiza este campo de manera proporcional a su espacio libre actual.
-* **$cwnd$ (Congestion Window):** Variable de punto flotante que estima la capacidad de transporte de la red. Inicializada en un estado basal de $2.0$ (Slow Start simplificado), evoluciona de manera dinámica según las condiciones de la red.
-* **$effectiveWindow$ (Ventana Efectiva):** Límite matemático superior que restringe la cantidad total de paquetes en tránsito. Se calcula en tiempo de ejecución mediante la intersección restrictiva de ambas ventanas:
+* **rwnd (Receiver Window):** Entero que mapea dinámicamente la capacidad disponible en el buffer del receptor (`nodeRx.transport`). En cada acuse de recibo (ACK) recibido, el receptor actualiza este campo de manera proporcional a su espacio libre actual.
+* **cwnd (Congestion Window):** Variable de punto flotante que estima la capacidad de transporte de la red. Inicializada en un estado basal de 2.0 (Slow Start simplificado), evoluciona de manera dinámica según las condiciones de la red.
+* **effectiveWindow (Ventana Efectiva):** Límite matemático superior que restringe la cantidad total de paquetes en tránsito. Se calcula en tiempo de ejecución mediante la intersección restrictiva de ambas ventanas:
 
-$$\text{effectiveWindow} = \min(rwnd, cwnd)$$
-
+**effectiveWindow = min(rwnd, cwnd)**
 
 
 ### Semántica del Mensaje de Feedback
 
-La información de control viaja multiplexada en paquetes de retroalimentación de tamaño mínimo hacia el transmisor a través del canal de retorno (`feedbackQueue`), transmitidos a una tasa fija de $1\text{ Mbps}$. El paquete de feedback encapsula dos parámetros esenciales:
+La información de control viaja multiplexada en paquetes de retroalimentación de tamaño mínimo hacia el transmisor a través del canal de retorno (`feedbackQueue`), transmitidos a una tasa fija de 1 Mbps. El paquete de feedback encapsula dos parámetros esenciales:
 
 1. **Parámetro `rwnd`:** Un valor entero extraído mediante `ack->par("rwnd").longValue()` que notifica el estado del almacenamiento del receptor.
 2. **Bit/Parámetro `ecn`:** Una bandera booleana (`ack->par("ecn").boolValue()`) inyectada de forma reactiva por la cola de la red o el receptor al detectar que la ocupación local supera un umbral crítico.
@@ -143,23 +142,22 @@ La información de control viaja multiplexada en paquetes de retroalimentación 
 El emisor implementa un modelo de transmisión gobernado por eventos mediante un temporizador autoprogramado denominado `sendDataEvent`. El bucle de transmisión extrae paquetes del buffer interno `txBuffer` y los inyecta en el canal si y solo si se cumple la siguiente condición invariante:
 
 
-$$\text{inFlight} < \min(rwnd, cwnd)$$
+**inFlight < min(rwnd, cwnd)**
 
-
-Donde $\text{inFlight}$ representa el contador de paquetes actualmente en tránsito sin confirmación. Si la condición es verdadera, el emisor transmite el paquete e incrementa $\text{inFlight}$ en uno. Si el canal físico se encuentra ocupado (`channel->isBusy()`), el emisor suspende el bucle e induce una postergación programada exacta al tiempo de finalización de la transmisión física actual (`channel->getTransmissionFinishTime()`).
+Donde inFlight representa el contador de paquetes actualmente en tránsito sin confirmación. Si la condición es verdadera, el emisor transmite el paquete e incrementa inFlight en uno. Si el canal físico se encuentra ocupado (`channel->isBusy()`), el emisor suspende el bucle e induce una postergación programada exacta al tiempo de finalización de la transmisión física actual (`channel->getTransmissionFinishTime()`).
 
 ### Detección y Dinámica de la Ventana de Congestión (AIMD)
 
-La congestión en el núcleo de la red es señalizada mediante el bit `ecn`. El emisor procesa de manera asincrónica la llegada de cada acuse de recibo y adapta la variable de control $cwnd$ siguiendo las directrices de un algoritmo de incremento aditivo y decremento multiplicativo (AIMD):
+La congestión en el núcleo de la red es señalizada mediante el bit `ecn`. El emisor procesa de manera asincrónica la llegada de cada acuse de recibo y adapta la variable de control cwnd siguiendo las directrices de un algoritmo de incremento aditivo y decremento multiplicativo (AIMD):
 
-* **Ante Ausencia de Congestión ($\neg ecn$):** El sistema asume ancho de banda disponible e incrementa la ventana de manera aditiva por cada RTT, modelado a nivel de paquete como:
+* **Ante Ausencia de Congestión (\neg ecn):** El sistema asume ancho de banda disponible e incrementa la ventana de manera aditiva por cada RTT, modelado a nivel de paquete como:
 
-$$cwnd \leftarrow cwnd + \frac{1.0}{cwnd}$$
+**cwnd = cwnd + 1.0/cwnd**
 
 
-* **Ante Presencia de Congestión ($ecn$):** El sistema ejecuta un retroceso inmediato aplicando un decremento multiplicativo controlado por el factor de penalización $\text{dec}$ configurado en el archivo `.ini`:
+* **Ante Presencia de Congestión (ecn):** El sistema ejecuta un retroceso inmediato aplicando un decremento multiplicativo controlado por el factor de penalización dec configurado en el archivo `.ini`:
 
-$$cwnd \leftarrow \max\left(1.0, \frac{cwnd}{\text{dec}}\right)$$
+**cwnd = max(1.0, cwnd / dec)**
 
 
 ---
@@ -199,7 +197,7 @@ Al activar el mecanismo basado en ventanas en el escenario con restricción en e
 
 ![Caso1 gi 1.0](media/Caso1-gi=1.0-#0_automatico.png)
 
-    Análisis Comparativo ($gi=0.1$ vs. $gi=1.0$):Al espaciar la generación de paquetes a 1 segundo (Figura 3), la tasa de inyección de tráfico se reduce drásticamente, mapeando un escenario sub-saturado donde la demanda es inferior a la capacidad física del canal y del sumidero. Al contrastarlo con el caso de carga alta (($gi=0.1$),Figura 2), se observa que los buffers ya no sufren acumulaciones sostenidas.Es fundamental destacar un fenómeno visible en las curvas de ocupación: los buffers no se mantienen en un cero absoluto matemático continuo, sino que muestran pulsos transitorios intermitentes que rozan la unidad (valores de ~0.9 paquetes). Esto responde a la naturaleza discreta de la simulación: representa el instante exacto en que un paquete arriba al buffer y permanece allí por un tiempo muy pequeña de tiempo antes de ser consumido de inmediato por el módulo siguiente. Dado que el sistema procesa el tráfico de forma inmediata, las variables de control no se activan: el receptor nunca reduce la ventana $rwnd$ y la ventana de congestión ($cwnd$, curva morada) escala libremente de manera lineal. Esto resulta en un entorno de transmisión ideal, con 218 paquetes generados y 217 entregados, estabilizando el retraso promedio en un valor basal mínimo de $0.427825\text{ s}$, el cual representa puramente el tiempo físico de propagación y transmisión de los enlaces, libre de demoras por colas de espera.
+    Análisis Comparativo (gi=0.1 vs. gi=1.0):Al espaciar la generación de paquetes a 1 segundo (Figura 3), la tasa de inyección de tráfico se reduce drásticamente, mapeando un escenario sub-saturado donde la demanda es inferior a la capacidad física del canal y del sumidero. Al contrastarlo con el caso de carga alta ((gi=0.1),Figura 2), se observa que los buffers ya no sufren acumulaciones sostenidas.Es fundamental destacar un fenómeno visible en las curvas de ocupación: los buffers no se mantienen en un cero absoluto matemático continuo, sino que muestran pulsos transitorios intermitentes que rozan la unidad (valores de ~0.9 paquetes). Esto responde a la naturaleza discreta de la simulación: representa el instante exacto en que un paquete arriba al buffer y permanece allí por un tiempo muy pequeña de tiempo antes de ser consumido de inmediato por el módulo siguiente. Dado que el sistema procesa el tráfico de forma inmediata, las variables de control no se activan: el receptor nunca reduce la ventana rwnd y la ventana de congestión (cwnd, curva morada) escala libremente de manera lineal. Esto resulta en un entorno de transmisión ideal, con 218 paquetes generados y 217 entregados, estabilizando el retraso promedio en un valor basal mínimo de 0.427825s, el cual representa puramente el tiempo físico de propagación y transmisión de los enlaces, libre de demoras por colas de espera.
 
 ### Caso 2: Mitigación del Cuello de Botella en la Red (Control de Congestión)
 
@@ -275,20 +273,20 @@ El escenario de Competición plantea el desafío más complejo de la evaluación
 
 ### Análisis de Logros y Eliminación de Pérdidas
 
-El principal logro de la arquitectura implementada es la **eliminación total de la pérdida de paquetes por desbordamiento de buffer** en los nodos intermedios y receptores en los escenarios de prueba. El sistema transfiere el costo del almacenamiento hacia el extremo emisor (`txBuffer`), que cuenta con una capacidad sobredimensionada en el archivo de configuración ($2,000,000$ de bytes), transformando los descartes de red destructivos en colas de espera controladas en el origen.
+El principal logro de la arquitectura implementada es la **eliminación total de la pérdida de paquetes por desbordamiento de buffer** en los nodos intermedios y receptores en los escenarios de prueba. El sistema transfiere el costo del almacenamiento hacia el extremo emisor (`txBuffer`), que cuenta con una capacidad sobredimensionada en el archivo de configuración (2,000,000 de bytes), transformando los descartes de red destructivos en colas de espera controladas en el origen.
 
 ### Costo de la Solución e Ineficiencias Inherentes
 
 La robustez del protocolo introduce penalizaciones de rendimiento obligadas por la teoría de colas y el control de transporte:
 
-**Retraso Extremo a Extremo Elevado (Delay):** Al retener los paquetes en el buffer del emisor en lugar de descartarlos, el tiempo de residencia total en el sistema escala de manera lineal en la fase transitoria, alcanzando promedios cercanos a los $49.89\text{ s}$ en competición. Esto representa el clásico dilema de *Bufferbloat*.
+**Retraso Extremo a Extremo Elevado (Delay):** Al retener los paquetes en el buffer del emisor en lugar de descartarlos, el tiempo de residencia total en el sistema escala de manera lineal en la fase transitoria, alcanzando promedios cercanos a los 49.89 sen competición. Esto representa el clásico dilema de *Bufferbloat*.
 
 
 ### Limitaciones de Diseño y Mejoras Propuestas
 
 El protocolo presenta limitaciones estructurales que restringen su despliegue en redes reales de alta velocidad:
 
-* **Falta de Mecanismo de Recuperación ante Pérdidas Reales:** El diseño asume un canal físico ideal libre de ruidos (sin pérdidas por interferencia o errores de bit). Si un paquete se perdiera por causas físicas, el contador $\text{inFlight}$ se desincronizaría de manera permanente en el estado actual, congelando la transmisión al no disponer de temporizadores de retransmisión (*Retransmission Timeouts - RTO*) ni mecanismos de confirmación selectiva (SACK).
+* **Falta de Mecanismo de Recuperación ante Pérdidas Reales:** El diseño asume un canal físico ideal libre de ruidos (sin pérdidas por interferencia o errores de bit). Si un paquete se perdiera por causas físicas, el contador inFlight se desincronizaría de manera permanente en el estado actual, congelando la transmisión al no disponer de temporizadores de retransmisión (*Retransmission Timeouts - RTO*) ni mecanismos de confirmación selectiva (SACK).
 * **Sensibilidad a la Tasa de Feedback:** El retraso en el canal inverso provocado por la capacidad de `feedbackQueue` altera el lazo de control cerrado del emisor. Si las notificaciones de congestión tardan en retornar, el emisor continuará incrementando la ventana de forma aditiva en un entorno ya congestionado, desfasando la respuesta adaptativa.
 
 **Mejoras propuestas:**
