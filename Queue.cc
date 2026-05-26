@@ -61,7 +61,7 @@ void Queue::handleMessage(cMessage *msg) {
             
             // DETECCION DE CONGESTION (ECN)
             // cola intermedia a mas del 80% de su capacidad --cambiable
-            if (buffer.getLength() > 80) {
+            if (buffer.getLength() > bufferSize * 0.05) {
                 if (!pkt->hasPar("ecn")) {
                     pkt->addPar("ecn") = true; 
                 } else {

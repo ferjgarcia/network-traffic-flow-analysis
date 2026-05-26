@@ -86,7 +86,7 @@ void TransportTx::handleMessage(cMessage *msg) {
 
     // pkt llega a destino: baja el inflight
     if (inFlight > 0) {
-      inFlight-=2; //en Rx venian de a 2 los pkt ---si cambiamos lo debemos cambiar a este tmb
+      inFlight-=1; //en Rx venian de a 2 los pkt ---si cambiamos lo debemos cambiar a este tmb
       if (inFlight < 0) inFlight = 0;
       inFlightVector.record(inFlight);
     }
@@ -96,7 +96,7 @@ void TransportTx::handleMessage(cMessage *msg) {
     // CONTROL DE CONGESTION (AIMD-> additive increase, multiplicative decrease(filminas))
     bool ecn = ack->hasPar("ecn") && ack->par("ecn").boolValue();
     if (ecn) { //congestion en la red: bajo a la mitad la cwnd
-      cwnd = std::max(1.0, cwnd / 2.0);
+      cwnd = std::max(1.0, cwnd / 1.05);
     } else { //no hay congestion, subo la cwnd
       cwnd += 1.0 / cwnd;
     }

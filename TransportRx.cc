@@ -128,7 +128,7 @@ void TransportRx::handleMessage(
   pcktCounter++; //cuento el paquete q se acaba de insertar al buffer
 
   //ACKS ACUMULATIVOS//liberal el canal 
-  if (pcktCounter >= 2 ) { //mas parecido a tcp real: encola un ack cuando el contador llega a 2
+  if (pcktCounter >= 1) { //mas parecido a tcp real: encola un ack cuando el contador llega a 2
                           // baja el inflight de pkts, entonces sube el gooodput y baja el delay
     
     //ventana de congestion: hago q el transmisor reciba que hay congestion solo 
