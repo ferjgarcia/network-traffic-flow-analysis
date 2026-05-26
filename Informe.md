@@ -235,6 +235,19 @@ El protocolo presenta limitaciones estructurales que restringen su despliegue en
 1. Implementación de una fase de **Fast Recovery** y **Fast Retransmit** mediante el rastreo de ACKs duplicados en el emisor.
 2. Adopción de un algoritmo de incremento/decremento basado en estimaciones de retraso (*Delay-based* como TCP Vegas o BBR) en lugar de eventos de pérdida o marcado explícito, desacoplando la tasa de envío del llenado físico de los buffers intermedios y reduciendo el retardo extremo a extremo de la simulación.
 
+## Uso de herramientas de Inteligencia Artificial
+
+En el desarrollo de este laboratorio, empleamos herramientas de Inteligencia Artificial (Gemini, ChatGPT y Claude) enfocadas como herramientas de asistencia técnica y consulta rápida.
+
+Los usos específicos que les dimos fueron:
+
+* *Comprensión teórica y conceptual:* Utilizamos la IA para clarificar conceptos que, si bien son intuitivos en la teoría, generan confusión al momento de implementarlos en código (por ejemplo, la distinción y cálculo de las ventanas rwnd y cwnd). Esto nos permitió obtener explicaciones rápidas y puntuales en vez de realizar búsquedas extensas en la web, optimizando el tiempo de desarrollo.
+* *Resolución de bloqueos de código:* En situaciones donde el análisis grupal y la consulta de foros (como StackOverflow o Reddit) no fueron suficientes para resolver un problema, recurrimos a proporcionar contexto y fragmentos de código a la IA para identificar errores lógicos o de sintaxis que estábamos pasando por alto.
+* *Formato del informe:* El contenido intelectual y la redacción del informe fueron realizados íntegramente por el grupo. La IA se utilizó únicamente en la etapa final como herramienta de formato para convertir nuestro texto plano a la sintaxis correcta de Markdown (asignación de jerarquía de títulos, formato de código y negritas).
+
+*Validación de las respuestas:*
+Las sugerencias brindadas por las herramientas de IA fueron validadas de tres maneras: comprobación empírica (verificando que el código sugerido efectivamente compilara y produjera el comportamiento esperado en la simulación de OMNeT++), respaldo mediante la teoría vista en la materia, y finalmente, mediante revisión y consenso grupal antes de integrar cualquier cambio al repositorio final.
+
 ---
 
 ## Referencias
