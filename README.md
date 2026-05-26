@@ -146,6 +146,17 @@ Configuración oficial (sin modificar parámetros del enunciado):
 ```bash
 ./lab3-kickstarter -u Cmdenv -c Competicion
 ```
+La tabla comparativa de resultados de la competición puede consultarse en el informe disponible en el tag:
+
+```bash
+v1.1-tablacomp
+```
+
+Para acceder:
+
+```bash
+git checkout v1.1-tablacomp
+```
 
 ---
 
@@ -155,6 +166,7 @@ Configuración oficial (sin modificar parámetros del enunciado):
 |-----|------------|
 | `v0.1-parte1` | Entrega intermedia (Parte 1) |
 | `v1.0-final` | Entrega final (Parte 2 + informe + competición) |
+| `v1.1-tablacomp` | Informe actualizado con tabla comparativa de competición |
 
 ---
 

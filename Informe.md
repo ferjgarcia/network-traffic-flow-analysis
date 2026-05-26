@@ -269,6 +269,23 @@ Delay Promedio del Sistema: 49.841569 s
 
 Delay Máximo Alcanzado: 99.195849 s
 
+
+## Competición
+
+Comando utilizado:
+
+bash
+make clean && make
+./lab3-kickstarter -u Cmdenv -c Competicion
+
+
+| Grupo | goodput (pkt/s) | lossRate (%) | avgDelay (s) | stability (pkt) |
+|-------|-----------------|--------------|--------------|-----------------|
+| g02   | 4.99            | 0.0          | 49.84        | 0.876           |
+
+La estabilidad se calculó como el desvío estándar de la variable effectiveWindow
+registrada durante los 200 s de simulación.
+
 ---
 
 ### Análisis de Logros y Eliminación de Pérdidas
