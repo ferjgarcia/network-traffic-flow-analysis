@@ -1,4 +1,12 @@
-# INFORME ENTREGA PARCIAL
+# Análisis del Control de Flujo y Congestión en Capas de Transporte mediante Simulación de Eventos Discretos
+
+## Integrantes
+
+- Barraud Emma
+- Castillo Agustín
+- Garcia Fernando Javier 
+- Ríos Lautaro Julián 
+
 ## Pregunta 1: ¿Qué diferencias observan entre el Caso 1 y el Caso 2?
 Podemos observar que en el grafico del caso 1 tenemos
 ![Caso 1 con generationInterval = 0.1](media/Caso1gi=0.1.png)
@@ -104,9 +112,6 @@ En ambos casos, el gráfico de Delay muestra un crecimiento sostenido durante la
 
 ---
 
-# Análisis del Control de Flujo y Congestión en Capas de Transporte mediante Simulación de Eventos Discretos
-
-
 Este trabajo analiza el diseño, implementación y evaluación de un protocolo de transporte extremo a extremo inspirado en mecanismos de ventana (*window-based*) para mitigar los problemas de control de flujo y congestión en redes saturadas. Utilizando el simulador de eventos discretos OMNeT++, se evalúa el comportamiento del sistema bajo escenarios con cuellos de botella localizados en el receptor (Caso 1) y en el núcleo de la red (Caso 2). La solución propuesta regula el envío de tráfico mediante dos mecanismos simultáneos: por un lado, utiliza la ventana del receptor (rwnd) para no saturar al nodo de destino; por el otro, gestiona una ventana de congestión (cwnd) para proteger los enlaces de la red. Esta última se ajusta dinámicamente mediante la estrategia AIMD (incremento aditivo y decremento multiplicativo), la cual reduce la tasa de envío a la mitad al recibir alertas explícitas de congestión (ECN) desde los enrutadores intermedios. Los resultados experimentales demuestran una reducción drástica de las pérdidas por desbordamiento de buffer (*buffer overflow*), discutiendo el compromiso (*trade-off*) entre la utilización del canal, las oscilaciones y el retraso extremo a extremo inducido.
 
 ---
@@ -176,7 +181,7 @@ Al activar el mecanismo basado en ventanas en el escenario con restricción en e
 
 #### Figura 2
 
-![Caso1 gi 0.1](media/Caso1-gi=0.1-#0_automatico.png)
+![Caso 1 - Después de la Implementación gi 0.1](Caso1-gi=0.1-#0_automatico.png)
 
     Análisis Comparativo (Antes vs. Después gi=0.1): En el escenario original sin control (Figura 1), el buffer del receptor (nodeRx.rxBuffer) sufría un llenado lineal acelerado desde el inicio de la simulación hasta saturarse por completo en su capacidad límite de 200 paquetes, transformando al nodo en un sumidero de descartes masivos.
     Al implementar el protocolo de ventana extrema (Figura 2), se observa un cambio estructural absoluto: el emisor monitoriza el espacio libre del destino y frena la inyección de datos cuando la capacidad crítica es alcanzada. Como consecuencia directa, la cola del receptor (curva verde) ya no colapsa, sino que se estabiliza oscilando en márgenes mínimos y seguros. Toda la carga transitoria de paquetes generados que el sumidero no puede procesar a tiempo es absorbida de manera segura en el origen por el txBuffer (curva azul), reduciendo la tasa de pérdidas en el receptor a cero.
