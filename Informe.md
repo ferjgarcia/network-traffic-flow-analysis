@@ -176,33 +176,30 @@ Al activar el mecanismo basado en ventanas en el escenario con restricción en e
 - Escenario bajo Alta Carga de Tráfico (gi=0.1 s)
 
 #### Figura 1
-
 ![Caso1 parte1](media/Caso1gi=0.1.png)
 
 #### Figura 2
+![Caso 1 - Después de la Implementación gi 0.1](media/Caso1-gi=0.1-#0_automatico.png)
 
-![Caso 1 - Después de la Implementación gi 0.1](Caso1-gi=0.1-#0_automatico.png)
+Análisis Comparativo (Antes vs. Después gi=0.1): En el escenario original sin control (Figura 1), el buffer del receptor (nodeRx.rxBuffer) sufría un llenado lineal acelerado desde el inicio de la simulación hasta saturarse por completo en su capacidad límite de 200 paquetes, transformando al nodo en un sumidero de descartes masivos.
+Al implementar el protocolo de ventana extrema (Figura 2), se observa un cambio estructural absoluto: el emisor monitoriza el espacio libre del destino y frena la inyección de datos cuando la capacidad crítica es alcanzada. Como consecuencia directa, la cola del receptor (curva verde) ya no colapsa, sino que se estabiliza oscilando en márgenes mínimos y seguros. Toda la carga transitoria de paquetes generados que el sumidero no puede procesar a tiempo es absorbida de manera segura en el origen por el txBuffer (curva azul), reduciendo la tasa de pérdidas en el receptor a cero.
 
-    Análisis Comparativo (Antes vs. Después gi=0.1): En el escenario original sin control (Figura 1), el buffer del receptor (nodeRx.rxBuffer) sufría un llenado lineal acelerado desde el inicio de la simulación hasta saturarse por completo en su capacidad límite de 200 paquetes, transformando al nodo en un sumidero de descartes masivos.
-    Al implementar el protocolo de ventana extrema (Figura 2), se observa un cambio estructural absoluto: el emisor monitoriza el espacio libre del destino y frena la inyección de datos cuando la capacidad crítica es alcanzada. Como consecuencia directa, la cola del receptor (curva verde) ya no colapsa, sino que se estabiliza oscilando en márgenes mínimos y seguros. Toda la carga transitoria de paquetes generados que el sumidero no puede procesar a tiempo es absorbida de manera segura en el origen por el txBuffer (curva azul), reduciendo la tasa de pérdidas en el receptor a cero.
+Métricas Cuantitativas del Escenario Actual (gi=0.1) (Figura 2):
 
-    Métricas Cuantitativas del Escenario Actual (gi=0.1) (Figura 2):
+Paquetes Generados Totales: 1979
 
-        Paquetes Generados Totales: 1979
+Paquetes Entregados con Éxito: 998
 
-        Paquetes Entregados con Éxito: 998
+Delay Promedio: 49.741569 s
 
-        Delay Promedio: 49.741569 s
-
-        Delay Máximo: 99.095849 s
+Delay Máximo: 99.095849 s
 
 - Escenario bajo Baja Carga de Tráfico (gi=1.0 s)
 
 #### Figura 3
-
 ![Caso1 gi 1.0](media/Caso1-gi=1.0-#0_automatico.png)
 
-    Análisis Comparativo (gi=0.1 vs. gi=1.0):Al espaciar la generación de paquetes a 1 segundo (Figura 3), la tasa de inyección de tráfico se reduce drásticamente, mapeando un escenario sub-saturado donde la demanda es inferior a la capacidad física del canal y del sumidero. Al contrastarlo con el caso de carga alta ((gi=0.1),Figura 2), se observa que los buffers ya no sufren acumulaciones sostenidas.Es fundamental destacar un fenómeno visible en las curvas de ocupación: los buffers no se mantienen en un cero absoluto matemático continuo, sino que muestran pulsos transitorios intermitentes que rozan la unidad (valores de ~0.9 paquetes). Esto responde a la naturaleza discreta de la simulación: representa el instante exacto en que un paquete arriba al buffer y permanece allí por un tiempo muy pequeña de tiempo antes de ser consumido de inmediato por el módulo siguiente. Dado que el sistema procesa el tráfico de forma inmediata, las variables de control no se activan: el receptor nunca reduce la ventana rwnd y la ventana de congestión (cwnd, curva morada) escala libremente de manera lineal. Esto resulta en un entorno de transmisión ideal, con 218 paquetes generados y 217 entregados, estabilizando el retraso promedio en un valor basal mínimo de 0.427825s, el cual representa puramente el tiempo físico de propagación y transmisión de los enlaces, libre de demoras por colas de espera.
+Análisis Comparativo (gi=0.1 vs. gi=1.0):Al espaciar la generación de paquetes a 1 segundo (Figura 3), la tasa de inyección de tráfico se reduce drásticamente, mapeando un escenario sub-saturado donde la demanda es inferior a la capacidad física del canal y del sumidero. Al contrastarlo con el caso de carga alta ((gi=0.1),Figura 2), se observa que los buffers ya no sufren acumulaciones sostenidas.Es fundamental destacar un fenómeno visible en las curvas de ocupación: los buffers no se mantienen en un cero absoluto matemático continuo, sino que muestran pulsos transitorios intermitentes que rozan la unidad (valores de ~0.9 paquetes). Esto responde a la naturaleza discreta de la simulación: representa el instante exacto en que un paquete arriba al buffer y permanece allí por un tiempo muy pequeña de tiempo antes de ser consumido de inmediato por el módulo siguiente. Dado que el sistema procesa el tráfico de forma inmediata, las variables de control no se activan: el receptor nunca reduce la ventana rwnd y la ventana de congestión (cwnd, curva morada) escala libremente de manera lineal. Esto resulta en un entorno de transmisión ideal, con 218 paquetes generados y 217 entregados, estabilizando el retraso promedio en un valor basal mínimo de 0.427825s, el cual representa puramente el tiempo físico de propagación y transmisión de los enlaces, libre de demoras por colas de espera.
 
 ### Caso 2: Mitigación del Cuello de Botella en la Red (Control de Congestión)
 
@@ -210,69 +207,67 @@ En el escenario donde el enlace intermedio actúa como cuello de botella, la est
 A. Escenario bajo Alta Carga de Tráfico (gi=0.1 s)
 
 #### Figura 4
-
-![Caso2-Parte-1 gi 1.0](media/Caso2gi=0.1.png)
-
+![Caso2-Parte-1 gi 0.1](media/Caso2gi=0.1.png)
 
 #### Figura 5
-
-![Caso2-Parte-1 gi 1.0](media/queue_ocuppancy.png)
-
+![Caso2-Parte-1 Ocupacion](media/queue_ocuppancy.png)
 
 #### Figura 6
+![Caso2-Parte-2 gi 0.1](media/Caso2-gi=0.1-#0_automatico.png)
 
-![Caso2-Parte-2 gi 1.0](media/Caso2-gi=0.1-#0_automatico.png)
 
+Análisis Comparativo (Antes vs. Despues de la implementacion):
+En las simulaciones base sin control (Figuras 4 y 5), el enrutador intermedio (Network.queue) colapsaba inmediatamente debido a que la tasa de arribos de paquetes (1 Mbps) duplicaba su capacidad de salida (0.5 Mbps). El buffer de la red permanecía saturado al 100% de su capacidad (200 paquetes), descartando cualquier excedente por overflow.
+Al evaluar el sistema con el nuevo lazo cerrado (Figura 6), la dinámica se modifica por completo. Los primeros paquetes de la ráfaga comienzan a inflar la cola intermedio, pero el enrutador marca los bits ECN alertando del tránsito pesado. Al retornar estas marcas por la feedbackQueue (la cual opera con carga nula y tránsito inmediato), el emisor ejecuta un recorte multiplicativo reduciendo la ventana de congestión (cwnd, curva morada) a la mitad. Este achique detiene momentáneamente los envíos y provoca el vaciado parcial de la cola intermedia (queue, curva naranja). Cuando la congestión cede, el emisor vuelve a incrementar la ventana de forma lineal hasta registrar una nueva alerta, dando lugar al clásico patrón estable en "serrucho" de TCP y protegiendo los buffers internos de pérdidas.
 
-    Análisis Comparativo (Antes vs. Despues de la implementacion):
-    En las simulaciones base sin control (Figuras 4 y 5), el enrutador intermedio (Network.queue) colapsaba inmediatamente debido a que la tasa de arribos de paquetes (1 Mbps) duplicaba su capacidad de salida (0.5 Mbps). El buffer de la red permanecía saturado al 100% de su capacidad (200 paquetes), descartando cualquier excedente por overflow.
-    Al evaluar el sistema con el nuevo lazo cerrado (Figura 6), la dinámica se modifica por completo. Los primeros paquetes de la ráfaga comienzan a inflar la cola intermedio, pero el enrutador marca los bits ECN alertando del tránsito pesado. Al retornar estas marcas por la feedbackQueue (la cual opera con carga nula y tránsito inmediato), el emisor ejecuta un recorte multiplicativo reduciendo la ventana de congestión (cwnd, curva morada) a la mitad. Este achique detiene momentáneamente los envíos y provoca el vaciado parcial de la cola intermedia (queue, curva naranja). Cuando la congestión cede, el emisor vuelve a incrementar la ventana de forma lineal hasta registrar una nueva alerta, dando lugar al clásico patrón estable en "serrucho" de TCP y protegiendo los buffers internos de pérdidas.
+Métricas Cuantitativas del Escenario Actual (gi=0.1):
 
-    Métricas Cuantitativas del Escenario Actual (gi=0.1):
+Paquetes Generados Totales: 1979
 
-        Paquetes Generados Totales: 1979
+Paquetes Entregados con Éxito: 998
 
-        Paquetes Entregados con Éxito: 998
+Delay Promedio: 49.741569 s
 
-        Delay Promedio: 49.741569 s
-
-        Delay Máximo: 99.095849 s
+Delay Máximo: 99.095849 s
 
 - Escenario bajo Baja Carga de Tráfico (gi=1.0 s)
 
 #### Figura 7
-
 ![Caso2 gi 1.0](media/Caso2-gi=1.0-#0_automatico.png)
 
-    Análisis Comparativo (gi=0.1 vs. gi=1.0):
-    Al igual que en el control de flujo, la reducción de la tasa de inyección a un paquete por segundo (Figura 7) elimina la necesidad de activar los mecanismos de mitigación del protocolo. Como la tasa de tráfico no supera el ancho de banda del cuello de botella troncal (0.5 Mbps), la cola del router se mantiene en cero paquetes de ocupación durante toda la experiencia. Al no existir tramos saturados, no se generan marcas ECN y la curva morada de cwnd crece de forma monótona ascendente. Las estadísticas cuantitativas igualan el estado basal óptimo del Caso 1, asegurando un delay promedio de 0.427825 s.
+Análisis Comparativo (gi=0.1 vs. gi=1.0):
+Al igual que en el control de flujo, la reducción de la tasa de inyección a un paquete por segundo (Figura 7) elimina la necesidad de activar los mecanismos de mitigación del protocolo. Como la tasa de tráfico no supera el ancho de banda del cuello de botella troncal (0.5 Mbps), la cola del router se mantiene en cero paquetes de ocupación durante toda la experiencia. Al no existir tramos saturados, no se generan marcas ECN y la curva morada de cwnd crece de forma monótona ascendente. Las estadísticas cuantitativas igualan el estado basal óptimo del Caso 1, asegurando un delay promedio de 0.427825 s.
 
 ## Escenario de Competición
 
 El escenario de Competición plantea el desafío más complejo de la evaluación: una restricción concurrente y simultánea tanto en el núcleo de la red (0.5 Mbps) como en el nodo receptor (0.5 Mbps).
 
-#### Figura 8
+### Comando exacto de ejecución:
+```bash
+./lab3-kickstarter -u Cmdenv -c Competicion
+```
 
+#### Figura 8
 ![Competicion](media/Competicion-#0_automatico.png)
 
-    Análisis de Convergencia del Escenario Definitivo:
-    La ejecución del algoritmo final bajo las métricas oficiales demuestra una sincronización robusta ante el doble cuello de botella. Al inspeccionar de forma analítica las tres gráficas de la Figura 8, se verifican las siguientes conclusiones de diseño:
+Análisis de Convergencia del Escenario Definitivo:
+La ejecución del algoritmo final bajo las métricas oficiales demuestra una sincronización robusta ante el doble cuello de botella. Al inspeccionar de forma analítica las tres gráficas de la Figura 8, se verifican las siguientes conclusiones de diseño:
 
-        Dinámica de Ocupación de Buffers (Gráfica Superior): La cola intermedia de la red (queue, curva naranja) logra mantenerse estabilizada y en constante fluctuación lejos de su zona crítica de desborde (200 paquetes). Paralelamente, la cola de mensajería de retorno (feedbackQueue) opera limpia con carga nula, garantizando el arribo inmediato de los paquetes de realimentación. Toda la presión del tráfico excedente es retenida y ordenada en el extremo origen por la curva azul de txBuffer.
+Dinámica de Ocupación de Buffers (Gráfica Superior): La cola intermedia de la red (queue, curva naranja) logra mantenerse estabilizada y en constante fluctuación lejos de su zona crítica de desborde (200 paquetes). Paralelamente, la cola de mensajería de retorno (feedbackQueue) opera limpia con carga nula, garantizando el arribo inmediato de los paquetes de realimentación. Toda la presión del tráfico excedente es retenida y ordenada en el extremo origen por la curva azul de txBuffer.
 
-        Evolución Temporal de la Ventana (Gráfica Inferior): La curva morada de la cwnd modela a la perfección los ciclos de incremento lineal y decremento multiplicativo disparados por el arribo de marcas ECN. Este control dinámico limita con precisión el volumen de datos en vuelo (in-flight data), impidiendo la congestión destructiva.
+Evolución Temporal de la Ventana (Gráfica Inferior): La curva morada de la cwnd modela a la perfección los ciclos de incremento lineal y decremento multiplicativo disparados por el arribo de marcas ECN. Este control dinámico limita con precisión el volumen de datos en vuelo (in-flight data), impidiendo la congestión destructiva.
 
-        Comportamiento del Retardo (Gráfica Central): La curva verde muestra que el retraso extremo a extremo interrumpe el crecimiento lineal infinito de los casos sin control y se estabiliza. Si bien el retardo máximo acumulado alcanza los 99.195849 s, este fenómeno no responde a ineficiencias o pérdidas en la infraestructura, sino al tiempo que los paquetes pasan almacenados secuencialmente de forma segura dentro del buffer del emisor antes de ser transmitidos al canal físico. En redes de datos, desplazar las colas desde los routers intermedios hacia los extremos es el indicador principal de un protocolo de transporte exitoso.
+Comportamiento del Retardo (Gráfica Central): La curva verde muestra que el retraso extremo a extremo interrumpe el crecimiento lineal infinito de los casos sin control y se estabiliza. Si bien el retardo máximo acumulado alcanza los 99.195849 s, este fenómeno no responde a ineficiencias o pérdidas en la infraestructura, sino al tiempo que los paquetes pasan almacenados secuencialmente de forma segura dentro del buffer del emisor antes de ser transmitidos al canal físico. En redes de datos, desplazar las colas desde los routers intermedios hacia los extremos es el indicador principal de un protocolo de transporte exitoso.
 
-    Métricas Globales de la Competición:
+Métricas Globales de la Competición:
 
-        Paquetes Generados Totales: 1979
+Paquetes Generados Totales: 1979
 
-        Paquetes Entregados al Sink: 998
+Paquetes Entregados al Sink: 998
 
-        Delay Promedio del Sistema: 49.841569 s
+Delay Promedio del Sistema: 49.841569 s
 
-        Delay Máximo Alcanzado: 99.195849 s
+Delay Máximo Alcanzado: 99.195849 s
 
 ---
 
