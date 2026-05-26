@@ -179,7 +179,7 @@ Al activar el mecanismo basado en ventanas en el escenario con restricción en e
 ![Caso1 parte1](media/Caso1gi=0.1.png)
 
 #### Figura 2
-![Caso 1 - Después de la Implementación gi 0.1](media/Caso1-gi=0.1-#0_automatico.png)
+![Caso 1 - Después de la Implementación gi 0.1](media/Caso1-gi=0.1-run0_automatico.png)
 
 Análisis Comparativo (Antes vs. Después gi=0.1): En el escenario original sin control (Figura 1), el buffer del receptor (nodeRx.rxBuffer) sufría un llenado lineal acelerado desde el inicio de la simulación hasta saturarse por completo en su capacidad límite de 200 paquetes, transformando al nodo en un sumidero de descartes masivos.
 Al implementar el protocolo de ventana extrema (Figura 2), se observa un cambio estructural absoluto: el emisor monitoriza el espacio libre del destino y frena la inyección de datos cuando la capacidad crítica es alcanzada. Como consecuencia directa, la cola del receptor (curva verde) ya no colapsa, sino que se estabiliza oscilando en márgenes mínimos y seguros. Toda la carga transitoria de paquetes generados que el sumidero no puede procesar a tiempo es absorbida de manera segura en el origen por el txBuffer (curva azul), reduciendo la tasa de pérdidas en el receptor a cero.
@@ -197,7 +197,7 @@ Delay Máximo: 99.095849 s
 - Escenario bajo Baja Carga de Tráfico (gi=1.0 s)
 
 #### Figura 3
-![Caso1 gi 1.0](media/Caso1-gi=1.0-#0_automatico.png)
+![Caso1 gi 1.0](media/Caso1-gi=1.0-run0_automatico.png)
 
 Análisis Comparativo (gi=0.1 vs. gi=1.0):Al espaciar la generación de paquetes a 1 segundo (Figura 3), la tasa de inyección de tráfico se reduce drásticamente, mapeando un escenario sub-saturado donde la demanda es inferior a la capacidad física del canal y del sumidero. Al contrastarlo con el caso de carga alta ((gi=0.1),Figura 2), se observa que los buffers ya no sufren acumulaciones sostenidas.Es fundamental destacar un fenómeno visible en las curvas de ocupación: los buffers no se mantienen en un cero absoluto matemático continuo, sino que muestran pulsos transitorios intermitentes que rozan la unidad (valores de ~0.9 paquetes). Esto responde a la naturaleza discreta de la simulación: representa el instante exacto en que un paquete arriba al buffer y permanece allí por un tiempo muy pequeña de tiempo antes de ser consumido de inmediato por el módulo siguiente. Dado que el sistema procesa el tráfico de forma inmediata, las variables de control no se activan: el receptor nunca reduce la ventana rwnd y la ventana de congestión (cwnd, curva morada) escala libremente de manera lineal. Esto resulta en un entorno de transmisión ideal, con 218 paquetes generados y 217 entregados, estabilizando el retraso promedio en un valor basal mínimo de 0.427825s, el cual representa puramente el tiempo físico de propagación y transmisión de los enlaces, libre de demoras por colas de espera.
 
@@ -213,7 +213,7 @@ A. Escenario bajo Alta Carga de Tráfico (gi=0.1 s)
 ![Caso2-Parte-1 Ocupacion](media/queue_ocuppancy.png)
 
 #### Figura 6
-![Caso2-Parte-2 gi 0.1](media/Caso2-gi=0.1-#0_automatico.png)
+![Caso2-Parte-2 gi 0.1](media/Caso2-gi=0.1-run0_automatico.png)
 
 
 Análisis Comparativo (Antes vs. Despues de la implementacion):
@@ -233,7 +233,7 @@ Delay Máximo: 99.095849 s
 - Escenario bajo Baja Carga de Tráfico (gi=1.0 s)
 
 #### Figura 7
-![Caso2 gi 1.0](media/Caso2-gi=1.0-#0_automatico.png)
+![Caso2 gi 1.0](media/Caso2-gi=1.0-run0_automatico.png)
 
 Análisis Comparativo (gi=0.1 vs. gi=1.0):
 Al igual que en el control de flujo, la reducción de la tasa de inyección a un paquete por segundo (Figura 7) elimina la necesidad de activar los mecanismos de mitigación del protocolo. Como la tasa de tráfico no supera el ancho de banda del cuello de botella troncal (0.5 Mbps), la cola del router se mantiene en cero paquetes de ocupación durante toda la experiencia. Al no existir tramos saturados, no se generan marcas ECN y la curva morada de cwnd crece de forma monótona ascendente. Las estadísticas cuantitativas igualan el estado basal óptimo del Caso 1, asegurando un delay promedio de 0.427825 s.
@@ -248,7 +248,7 @@ El escenario de Competición plantea el desafío más complejo de la evaluación
 ```
 
 #### Figura 8
-![Competicion](media/Competicion-#0_automatico.png)
+![Competicion](media/Competicion-run0_automatico.png)
 
 Análisis de Convergencia del Escenario Definitivo:
 La ejecución del algoritmo final bajo las métricas oficiales demuestra una sincronización robusta ante el doble cuello de botella. Al inspeccionar de forma analítica las tres gráficas de la Figura 8, se verifican las siguientes conclusiones de diseño:
